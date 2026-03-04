@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>flynas Brand Compliance Checker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #f0fafa; min-height: 100vh; }
+header { background: #00bbb4; color: white; padding: 20px 32px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 12px rgba(0,187,180,0.3); }
+.badge { width: 46px; height: 46px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #00bbb4; letter-spacing: -0.5px; }
+header h1 { font-size: 20px; font-weight: 700; }
+header p { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+.main { max-width: 860px; margin: 0 auto; padding: 32px 16px; }
+.upload-zone { background: white; border: 2px dashed #9fd2c8; border-radius: 16px; padding: 48px 24px; text-align: center; cursor: pointer; position: relative; transition: all 0.2s; }
+.upload-zone:hover { border-color: #00bbb4; background: #f0fafa; }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-icon { font-size: 48px; margin-bottom: 12px; }
+.upload-zone h2 { font-size: 18px; font-weight: 700; color: #008a8a; margin-bottom: 6px; }
+.upload-zone p { color: #888; font-size: 14px; }
+.context-box { background: white; border-radius: 12px; padding: 20px; margin-top: 20px; border: 1px solid #e0f0ef; }
+.context-box label { font-weight: 600; color: #008a8a; font-size: 14px; display: block; margin-bottom: 8px; }
+.context-box textarea { width: 100%; border: 1px solid #c8e8e6; border-radius: 8px; padding: 10px 12px; font-size: 14px; resize: vertical; min-height: 70px; font-family: inherit; color: #333; outline: none; transition: border-color 0.2s; }
+.context-box textarea:focus { border-color: #00bbb4; }
+.check-btn { width: 100%; margin-top: 16px; background: linear-gradient(135deg, #00bbb4, #008a8a); color: white; border: none; border-radius: 10px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; letter-spacing: 0.3px; }
+.check-btn:hover { opacity: 0.9; }
+.check-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.preview-area { margin-top: 20px; text-align: center; }
+.preview-area img { max-width: 100%; max-height: 320px; border-radius: 12px; border: 2px solid #c8e8e6; object-fit: contain; }
+.loading { text-align: center; padding: 40px; display: none; }
+.spinner { width: 40px; height: 40px; border: 3px solid #c8e8e6; border-top-color: #00bbb4; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.results { margin-top: 24px; }
+.verdict-banner { border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px; }
+.verdict-pass { background: #e6faf9; border: 2px solid #00bbb4; }
+.verdict-fail { background: #fef0f5; border: 2px solid #dd3068; }
+.verdict-warn { background: #fff8ee; border: 2px solid #f08624; }
+.verdict-icon { font-size: 36px; }
+.verdict-title { font-size: 20px; font-weight: 800; }
+.verdict-pass .verdict-title { color: #008a8a; }
+.verdict-fail .verdict-title { color: #dd3068; }
+.verdict-warn .verdict-title { color: #f08624; }
+.verdict-sub { font-size: 13px; color: #666; margin-top: 3px; line-height: 1.5; }
+.score-bar-wrap { margin-bottom: 24px; }
+.score-label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.score-bar { height: 10px; background: #e0f0ef; border-radius: 99px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 99px; transition: width 1s ease; }
+.checks-grid { display: grid; gap: 12px; }
+.check-item { background: white; border-radius: 10px; padding: 16px 18px; border: 1px solid #e8f4f3; display: flex; gap: 14px; align-items: flex-start; }
+.check-status { font-size: 20px; flex-shrink: 0; }
+.check-content h4 { font-size: 14px; font-weight: 700; color: #008a8a; margin-bottom: 4px; }
+.check-content p { font-size: 13px; color: #666; line-height: 1.5; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; margin-top: 6px; }
+.tag-pass { background: #e6faf9; color: #008a8a; }
+.tag-fail { background: #fef0f5; color: #dd3068; }
+.tag-warn { background: #fff8ee; color: #f08624; }
+.tag-na { background: #f0f0f0; color: #888; }
+.section-title { font-size: 12px; font-weight: 700; color: #00bbb4; text-transform: uppercase; letter-spacing: 1.5px; margin: 20px 0 10px; border-bottom: 1px solid #e0f0ef; padding-bottom: 6px; }
+.reset-btn { background: #e0f0ef; color: #008a8a; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 20px; }
+.reset-btn:hover { background: #c8e8e6; }
+.guidelines-ref { background: #008a8a; color: white; border-radius: 10px; padding: 14px 18px; font-size: 12px; margin-top: 24px; line-height: 1.8; }
+.guidelines-ref strong { color: #9fd2c8; }
+.err-box { background: #fef0f5; border: 1px solid #dd3068; border-radius: 10px; padding: 20px; color: #c00; font-size: 14px; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">flynas</div>
+  <div>
+    <h1>flynas Brand Compliance Checker</h1>
+    <p>AI-powered visual review against flynas brand guidelines 2023</p>
+  </div>
+</header>
+
+<div class="main">
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="image/*">
+    <div class="upload-icon">✈️</div>
+    <h2>Drop your visual here</h2>
+    <p>Social media posts · Ads · Print materials · Banners · Stationary</p>
+    <p style="margin-top:8px;font-size:12px;color:#bbb;">PNG, JPG, WEBP accepted</p>
+  </div>
+
+  <div class="preview-area" id="previewArea" style="display:none"></div>
+
+  <div class="context-box" id="contextBox" style="display:none">
+    <label>📋 What is this design for? (optional)</label>
+    <textarea id="contextInput" placeholder="e.g. Instagram ad for Maldives route, Corporate billboard, nasmiles loyalty card, nasholidays promo..."></textarea>
+  </div>
+
+  <button class="check-btn" id="checkBtn" style="display:none" onclick="runCheck()">✦ Check Brand Compliance</button>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p style="color:#888;font-size:14px;">Analyzing against flynas brand guidelines…</p>
+  </div>
+
+  <div class="results" id="results"></div>
+</div>
+
+<script>
+let compressedBase64 = null;
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) { alert('Please upload an image.'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    document.getElementById('previewArea').style.display = 'block';
+    document.getElementById('previewArea').innerHTML = '<img src="' + e.target.result + '" alt="Preview">';
+    document.getElementById('contextBox').style.display = 'block';
+    document.getElementById('checkBtn').style.display = 'block';
+    document.getElementById('results').innerHTML = '';
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const MAX = 1024;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      compressedBase64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runCheck() {
+  if (!compressedBase64) { alert('Image still loading, please wait.'); return; }
+  const context = document.getElementById('contextInput').value.trim();
+  const btn = document.getElementById('checkBtn');
+  btn.disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').innerHTML = '';
+
+  const guidelines =
+    "FLYNAS BRAND GUIDELINES 2023: " +
+    "LOGO: Primary logo uses Tiffany Blue (#00bbb4). Clear space = 1x height of letter 'a' on all sides. Minimum size: 50px / 0.70 inches (digital), 25mm width (commercial logo). Logo versions: full color (primary), black/white (only when color impossible). Never: change typeface, add drop shadow, stretch/squeeze, outline, make multi-colored, place over busy imagery, place over low-contrast backgrounds, change proportions, rearrange elements, add text lockup. In co-branding: flynas logo always on LEFT. " +
+    "TYPOGRAPHY: flynas custom font only (flynas thin/regular/medium/bold/extra bold/black). Never: add drop shadows to text, use Hindi/Arabic numerals, capitalize the letter F in flynas (must always be lowercase 'f'), underline headlines, over/under track headlines. " +
+    "PRIMARY COLORS: Tiffany Blue #00bbb4 (Pantone 3262C), Dark Cyan #008a8a (Pantone 125-8C), Pale Robin #9fd2c8 (Pantone 333C). Color balance: 70% primary colors, 30% secondary. " +
+    "SECONDARY COLORS: Cerise #dd3068, Violet #93328e, Indigo #223b6e, Princeton Orange #f08624, Middle Green Yellow #abcc58, Dandelion #ffe168, Aero #74c3d5, Cameo Pink #eeb2ca, Lilac #c0a7d0. " +
+    "PHOTOGRAPHY: Real and natural (no staged shots), fresh blue/teal tone, shallow depth of field for people shots, family of images feel, reportage style. " +
+    "ADVERTISING LAYOUT: Headline should be 1-4 words. Full bleed imagery or flat flynas color background. " +
+    "SUB-BRANDS: nasmiles (loyalty), nasholidays (holiday packages), nasvisit (hajj/umrah) — each has own logo with clear space of 0.5a top/bottom and 1a sides. " +
+    "BRAND VOICE: Future-focused, inspiring, caring. Tagline: Taking you further. Personality: progressive, collaborative, responsible.";
+
+  const prompt =
+    "Analyze this flynas visual design for brand compliance." +
+    (context ? " Context: " + context + "." : "") +
+    " Guidelines: " + guidelines +
+    " Evaluate ALL of the following categories: Logo Usage, Typography, Color Palette, Photography Style, Layout and Composition, Brand Voice and Messaging, Sub-brand Usage (if applicable). " +
+    " Return ONLY a raw JSON object with: verdict (PASS/WARN/FAIL), score (0-100 integer), summary (string), checks (array of objects each with category, status (pass/fail/warn/na), title, detail), recommendations (string array). All values in English only.";
+
+  try {
+    const res = await fetch('/api/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: compressedBase64, context, prompt, guidelines })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderResults(data);
+  } catch(err) {
+    document.getElementById('results').innerHTML = '<div class="err-box">Error: ' + err.message + '</div>';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    btn.disabled = false;
+  }
+}
+
+function renderResults(r) {
+  const vc = r.verdict === 'PASS' ? 'verdict-pass' : r.verdict === 'WARN' ? 'verdict-warn' : 'verdict-fail';
+  const vi = r.verdict === 'PASS' ? '✅' : r.verdict === 'WARN' ? '⚠️' : '❌';
+  const vl = r.verdict === 'PASS' ? 'Compliant' : r.verdict === 'WARN' ? 'Needs Attention' : 'Non-Compliant';
+  const sc = r.score >= 80 ? '#00bbb4' : r.score >= 60 ? '#f08624' : '#dd3068';
+  const si = s => s === 'pass' ? '✅' : s === 'fail' ? '❌' : s === 'warn' ? '⚠️' : 'ℹ️';
+  const st = s => 'tag-' + (s === 'pass' ? 'pass' : s === 'fail' ? 'fail' : s === 'warn' ? 'warn' : 'na');
+  const sl = s => s === 'pass' ? 'Pass' : s === 'fail' ? 'Fail' : s === 'warn' ? 'Review' : 'N/A';
+
+  const grouped = {};
+  (r.checks || []).forEach(c => { if (!grouped[c.category]) grouped[c.category] = []; grouped[c.category].push(c); });
+
+  let checksHTML = '';
+  Object.entries(grouped).forEach(([cat, items]) => {
+    checksHTML += '<div class="section-title">' + cat + '</div><div class="checks-grid">';
+    items.forEach(c => {
+      checksHTML += '<div class="check-item"><div class="check-status">' + si(c.status) + '</div><div class="check-content"><h4>' + c.title + '</h4><p>' + c.detail + '</p><span class="tag ' + st(c.status) + '">' + sl(c.status) + '</span></div></div>';
+    });
+    checksHTML += '</div>';
+  });
+
+  let recsHTML = '';
+  if (r.recommendations && r.recommendations.length) {
+    recsHTML = '<div class="section-title">Recommendations</div><div class="checks-grid">';
+    r.recommendations.forEach(rec => { recsHTML += '<div class="check-item"><div class="check-status">💡</div><div class="check-content"><p>' + rec + '</p></div></div>'; });
+    recsHTML += '</div>';
+  }
+
+  document.getElementById('results').innerHTML =
+    '<div class="verdict-banner ' + vc + '"><div class="verdict-icon">' + vi + '</div><div><div class="verdict-title">' + vl + '</div><div class="verdict-sub">' + r.summary + '</div></div></div>' +
+    '<div class="score-bar-wrap"><div class="score-label"><span>Brand Compliance Score</span><span style="color:' + sc + ';font-size:16px;font-weight:800;">' + r.score + '/100</span></div><div class="score-bar"><div class="score-fill" style="width:' + r.score + '%;background:' + sc + '"></div></div></div>' +
+    checksHTML + recsHTML +
+    '<div class="guidelines-ref"><strong>flynas Quick Ref:</strong> Primary: Tiffany Blue #00bbb4 · Dark Cyan #008a8a · Pale Robin #9fd2c8 · Font: flynas custom font only · Logo: lowercase "flynas", never capitalize F · Min logo: 50px digital / 25mm print · Tagline: Taking you further</div>' +
+    '<button class="reset-btn" onclick="resetTool()">↺ Check another design</button>';
+}
+
+function resetTool() {
+  compressedBase64 = null;
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('previewArea').innerHTML = '';
+  document.getElementById('contextBox').style.display = 'none';
+  document.getElementById('checkBtn').style.display = 'none';
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('contextInput').value = '';
+  document.getElementById('fileInput').value = '';
+}
+</script>
+</body>
+</html>

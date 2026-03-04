@@ -1,0 +1,8 @@
+{
+  "name": "flynas-brand-checker",
+  "version": "1.0.0",
+  "description": "flynas Brand Compliance Checker",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.20.0"
+  }
+}
